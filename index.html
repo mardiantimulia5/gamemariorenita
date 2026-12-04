@@ -1,0 +1,1845 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>HTML Quest - Petualangan Belajar Web Ala Mario Bros</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts Pixel & Clean Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        html, body {
+            width: 100vw;
+            height: 100vh;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background-color: #090d16;
+            color: #ffffff;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .font-pixel {
+            font-family: 'Press Start 2P', cursive;
+        }
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            image-rendering: pixelated;
+        }
+        .custom-scroll::-webkit-scrollbar {
+            width: 8px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #1e293b;
+            border-radius: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #38bdf8;
+            border-radius: 6px;
+        }
+        .glow-gold {
+            box-shadow: 0 0 20px rgba(250, 204, 21, 0.45);
+        }
+        .glow-cyan {
+            box-shadow: 0 0 24px rgba(56, 189, 248, 0.45);
+        }
+        code {
+            background-color: rgba(15, 23, 42, 0.9);
+            color: #38bdf8;
+            padding: 2px 6px;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 0.9em;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+        }
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: floatSlow 2.5s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="w-screen h-screen overflow-hidden relative bg-slate-950">
+
+    <!-- FULLSCREEN GAME CONTAINER -->
+    <div id="game-container" class="relative w-screen h-screen overflow-hidden">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- TOP HUD BAR -->
+        <div id="hud" class="hidden absolute top-3 left-3 right-3 flex flex-wrap justify-between items-start gap-2 pointer-events-none z-20">
+            <!-- Left Stats: Lives, Score, Progress -->
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3 bg-slate-900/90 px-3 py-2 sm:px-4 sm:py-2.5 rounded-2xl border-2 border-slate-700/90 backdrop-blur-md shadow-xl">
+                <div class="flex items-center space-x-1.5" title="Nyawa Tersisa">
+                    <span class="text-base sm:text-lg">❤️</span>
+                    <span id="lives-display" class="font-pixel text-xs sm:text-sm text-rose-400">3</span>
+                </div>
+                <div class="h-4 w-[2px] bg-slate-700"></div>
+                <div class="flex items-center space-x-1.5" title="Skor Poin">
+                    <span class="text-xs sm:text-sm font-bold bg-amber-400 text-slate-950 px-1.5 py-0.5 rounded font-mono">&lt;/&gt;</span>
+                    <span id="score-display" class="font-pixel text-xs sm:text-sm text-yellow-300">0</span>
+                </div>
+                <div class="h-4 w-[2px] bg-slate-700"></div>
+                <div class="flex items-center space-x-1.5" title="Progres Materi Terbuka">
+                    <span class="text-base sm:text-lg">📘</span>
+                    <span id="progress-display" class="font-pixel text-xs sm:text-sm text-emerald-400">0/3</span>
+                </div>
+            </div>
+
+            <!-- Center Level Info -->
+            <div class="hidden lg:flex flex-col items-center bg-slate-900/90 px-5 py-2 rounded-2xl border-2 border-slate-700/90 backdrop-blur-md shadow-xl">
+                <div class="flex items-center space-x-2">
+                    <span id="level-badge-hud" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">MUDAH</span>
+                    <span id="level-num-display" class="font-pixel text-[11px] text-cyan-400">LEVEL 1/4</span>
+                </div>
+                <span id="level-name-display" class="text-sm font-bold text-yellow-300 mt-0.5">Sejarah Perkembangan HTML</span>
+            </div>
+
+            <!-- Right Utility Buttons (Interactive) -->
+            <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+                <button id="btn-level-select-hud" class="bg-slate-900/90 hover:bg-slate-800 active:scale-95 text-cyan-300 border-2 border-slate-700 px-2.5 py-2 sm:px-3 sm:py-2.5 rounded-xl text-xs font-bold backdrop-blur-md shadow-lg transition flex items-center gap-1 cursor-pointer" title="Pilih Level">
+                    <span>🗺️</span>
+                    <span class="hidden sm:inline">Level</span>
+                </button>
+                <button id="btn-restart-hud" class="bg-slate-900/90 hover:bg-slate-800 active:scale-95 text-amber-300 border-2 border-slate-700 px-2.5 py-2 sm:px-3 sm:py-2.5 rounded-xl text-xs font-bold backdrop-blur-md shadow-lg transition flex items-center gap-1 cursor-pointer" title="Ulangi Level Ini">
+                    <span>🔄</span>
+                    <span class="hidden sm:inline">Ulangi</span>
+                </button>
+                <button id="btn-mute" class="bg-slate-900/90 hover:bg-slate-800 active:scale-95 text-white border-2 border-slate-700 px-2.5 py-2 sm:px-3 sm:py-2.5 rounded-xl text-xs font-bold backdrop-blur-md shadow-lg transition cursor-pointer" title="Suara On/Off">
+                    🔊
+                </button>
+                <button id="btn-fullscreen" class="bg-slate-900/90 hover:bg-slate-800 active:scale-95 text-emerald-300 border-2 border-slate-700 px-2.5 py-2 sm:px-3 sm:py-2.5 rounded-xl text-xs font-bold backdrop-blur-md shadow-lg transition cursor-pointer" title="Layar Penuh (Fullscreen)">
+                    ⛶
+                </button>
+            </div>
+        </div>
+
+        <!-- FLOATING TOAST NOTIFICATION (Non-blocking feedback) -->
+        <div id="toast-banner" class="hidden absolute top-20 left-1/2 -translate-x-1/2 z-30 bg-slate-900/95 border-2 border-amber-400 text-amber-200 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold shadow-2xl text-center max-w-md pointer-events-none transition-opacity duration-300">
+            Pesan Notifikasi
+        </div>
+
+        <!-- VIRTUAL TOUCH CONTROLS FOR MOBILE / TABLET -->
+        <div id="touch-controls" class="hidden absolute bottom-5 left-5 right-5 flex justify-between items-end pointer-events-none z-20 md:hidden">
+            <div class="flex space-x-3 pointer-events-auto">
+                <button id="btn-left" class="w-16 h-16 bg-slate-900/80 border-2 border-slate-500 active:bg-cyan-600 active:border-cyan-300 text-white rounded-2xl flex items-center justify-center text-2xl font-bold backdrop-blur shadow-xl active:scale-95 transition">
+                    ◀
+                </button>
+                <button id="btn-right" class="w-16 h-16 bg-slate-900/80 border-2 border-slate-500 active:bg-cyan-600 active:border-cyan-300 text-white rounded-2xl flex items-center justify-center text-2xl font-bold backdrop-blur shadow-xl active:scale-95 transition">
+                    ▶
+                </button>
+            </div>
+            <button id="btn-jump" class="pointer-events-auto w-20 h-20 bg-amber-500/90 border-4 border-amber-200 active:bg-amber-600 text-slate-950 rounded-full flex items-center justify-center font-pixel text-xs font-bold shadow-xl active:scale-95 transition glow-gold">
+                LOMPAT
+            </button>
+        </div>
+
+        <!-- START SCREEN / LEVEL SELECTOR OVERLAY -->
+        <div id="start-screen" class="absolute inset-0 bg-gradient-to-b from-sky-900/95 via-slate-950/95 to-slate-950 flex flex-col justify-center items-center z-40 p-4 overflow-y-auto custom-scroll">
+            <div class="max-w-3xl w-full bg-slate-900/95 border-4 border-amber-400 rounded-3xl p-5 sm:p-8 shadow-2xl relative glow-gold my-auto">
+                <!-- Top Bar on Start Screen -->
+                <div class="flex justify-between items-center mb-4">
+                    <span class="px-3 py-1 bg-amber-500/20 border border-amber-400/50 text-amber-300 rounded-full text-xs font-bold">
+                        EDISI BELAJAR WEB DEVELOPMENT
+                    </span>
+                    <button id="start-fullscreen-btn" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-600 rounded-xl text-xs font-bold transition cursor-pointer">
+                        ⛶ Layar Penuh
+                    </button>
+                </div>
+
+                <div class="text-center mb-6">
+                    <h1 class="font-pixel text-2xl sm:text-4xl text-yellow-400 mb-3 leading-snug drop-shadow-[0_4px_0_rgba(180,83,9,1)] animate-float">
+                        HTML QUEST
+                    </h1>
+                    <p class="text-slate-300 text-xs sm:text-base max-w-xl mx-auto">
+                        Petualangan Platformer 2D ala Super Mario Bros! Sundul semua <b>Blok Misteri (?)</b>, pelajari materi HTML, kalahkan <i>Bug</i>, dan taklukkan ke-4 levelnya!
+                    </p>
+                </div>
+
+                <!-- Mode Berurutan CTA -->
+                <button id="start-campaign-btn" class="font-pixel w-full py-4 mb-6 bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-white text-sm sm:text-base rounded-2xl border-b-4 border-green-800 shadow-xl transition hover:scale-[1.02] active:scale-95 cursor-pointer">
+                    ▶ MULAI PETUALANGAN (LEVEL 1 - 4)
+                </button>
+
+                <!-- Direct Level Selection Grid -->
+                <div class="mb-6">
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 text-center">
+                        — Atau Pilih Level Langsung —
+                    </p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <button data-level="0" class="level-select-card text-left p-3.5 rounded-2xl bg-slate-800/90 hover:bg-slate-800 border-2 border-emerald-500/50 hover:border-emerald-400 transition group cursor-pointer">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="font-pixel text-[11px] text-emerald-400">LEVEL 1</span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">MUDAH</span>
+                            </div>
+                            <h3 class="font-bold text-white text-sm sm:text-base group-hover:text-yellow-300 transition">1. Sejarah Perkembangan HTML</h3>
+                            <p class="text-xs text-slate-400 mt-1">Tim Berners-Lee, HTML5, W3C & WHATWG</p>
+                        </button>
+
+                        <button data-level="1" class="level-select-card text-left p-3.5 rounded-2xl bg-slate-800/90 hover:bg-slate-800 border-2 border-sky-500/50 hover:border-sky-400 transition group cursor-pointer">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="font-pixel text-[11px] text-sky-400">LEVEL 2</span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">SEDANG</span>
+                            </div>
+                            <h3 class="font-bold text-white text-sm sm:text-base group-hover:text-yellow-300 transition">2. Cara Kerja HTML</h3>
+                            <p class="text-xs text-slate-400 mt-1">Hypertext, DOM Tree, Client & Web Server</p>
+                        </button>
+
+                        <button data-level="2" class="level-select-card text-left p-3.5 rounded-2xl bg-slate-800/90 hover:bg-slate-800 border-2 border-amber-500/50 hover:border-amber-400 transition group cursor-pointer">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="font-pixel text-[11px] text-amber-400">LEVEL 3</span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">SULIT</span>
+                            </div>
+                            <h3 class="font-bold text-white text-sm sm:text-base group-hover:text-yellow-300 transition">3. Tag HTML</h3>
+                            <p class="text-xs text-slate-400 mt-1">Struktur Dasar, Void Tag, & Tag Konten</p>
+                        </button>
+
+                        <button data-level="3" class="level-select-card text-left p-3.5 rounded-2xl bg-slate-800/90 hover:bg-slate-800 border-2 border-rose-500/50 hover:border-rose-400 transition group cursor-pointer">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="font-pixel text-[11px] text-rose-400">LEVEL 4</span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300">SANGAT SULIT</span>
+                            </div>
+                            <h3 class="font-bold text-white text-sm sm:text-base group-hover:text-yellow-300 transition">4. Atribut HTML</h3>
+                            <p class="text-xs text-slate-400 mt-1">Sintaks Atribut, href/src/alt, & Atribut Global</p>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Controls Guide -->
+                <div class="bg-slate-950/80 p-3.5 rounded-2xl border border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-slate-300">
+                    <div class="flex items-center gap-2">
+                        <span class="text-lg">⌨️</span>
+                        <span><b>A/D</b> atau <b>◀/▶</b> : Jalan</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-lg">⬆️</span>
+                        <span><b>W / Spasi / ▲</b> : Lompat</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-lg">🐛</span>
+                        <span><b>Injak Bug</b> : +50 Poin</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- LEARNING CARD & QUIZ MODAL -->
+        <div id="quiz-modal" class="hidden absolute inset-0 bg-slate-950/85 flex justify-center items-center z-50 p-4 backdrop-blur-md">
+            <div class="max-w-2xl w-full bg-slate-900 border-4 border-cyan-400 rounded-3xl p-5 sm:p-7 shadow-2xl relative custom-scroll max-h-[92vh] overflow-y-auto glow-cyan">
+                <!-- Header -->
+                <div class="flex flex-wrap justify-between items-center gap-2 border-b-2 border-slate-800 pb-3 mb-4">
+                    <div class="flex items-center gap-2">
+                        <span class="px-3 py-1 bg-amber-400 text-slate-950 rounded-lg font-pixel text-[10px] sm:text-xs font-bold">
+                            BLOK MATERI ?
+                        </span>
+                        <span id="modal-materi-num" class="text-xs font-bold text-cyan-400">Materi 1 dari 3</span>
+                    </div>
+                    <span id="modal-level-title" class="text-slate-400 text-xs font-semibold">
+                        Level 1: Sejarah HTML
+                    </span>
+                </div>
+
+                <!-- Learning Material Card -->
+                <div class="mb-5">
+                    <h2 id="material-title" class="text-lg sm:text-2xl font-extrabold text-yellow-300 mb-2.5">
+                        Judul Materi
+                    </h2>
+                    <div id="material-body" class="text-slate-200 text-sm sm:text-base leading-relaxed space-y-2.5 bg-slate-800/80 p-4 rounded-2xl border border-slate-700">
+                        <!-- Material text injected here -->
+                    </div>
+                </div>
+
+                <!-- Quiz Section -->
+                <div class="bg-slate-950/90 p-4 sm:p-5 rounded-2xl border-2 border-slate-800">
+                    <div class="flex items-center gap-2 text-cyan-400 font-bold text-xs sm:text-sm uppercase tracking-wider mb-2">
+                        <span>🧠 Kuis Pemahaman</span>
+                    </div>
+                    <p id="quiz-question" class="text-white text-sm sm:text-base mb-4 font-semibold">
+                        Pertanyaan?
+                    </p>
+                    <div id="quiz-options" class="grid grid-cols-1 gap-2.5">
+                        <!-- Options injected here -->
+                    </div>
+                </div>
+
+                <!-- Feedback Banner -->
+                <div id="quiz-feedback" class="hidden mt-4 p-3.5 rounded-2xl text-sm font-medium leading-snug"></div>
+            </div>
+        </div>
+
+        <!-- LEVEL CLEAR / GAME OVER / FINAL VICTORY MODAL -->
+        <div id="game-status-modal" class="hidden absolute inset-0 bg-slate-950/92 flex flex-col justify-center items-center z-50 p-4 backdrop-blur-md overflow-y-auto">
+            <div class="max-w-lg w-full bg-slate-900 border-4 border-amber-400 rounded-3xl p-6 sm:p-8 shadow-2xl text-center glow-gold my-auto">
+                <div id="status-icon" class="text-5xl mb-3">🏆</div>
+                <h2 id="status-title" class="font-pixel text-xl sm:text-2xl text-yellow-400 mb-3 leading-snug">
+                    LEVEL SELESAI!
+                </h2>
+                <p id="status-message" class="text-slate-300 text-sm sm:text-base mb-5">
+                    Kamu berhasil menyelesaikan level ini!
+                </p>
+
+                <!-- Summary Stats -->
+                <div id="status-stats" class="bg-slate-800/90 p-4 rounded-2xl mb-6 border border-slate-700 space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">Total Skor:</span>
+                        <span id="stat-score" class="font-pixel text-yellow-300">0</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">Materi Terkuasai:</span>
+                        <span id="stat-materials" class="font-bold text-emerald-400">3 / 3</span>
+                    </div>
+                    <div id="victory-curriculum-summary" class="hidden pt-3 border-t border-slate-700 text-left text-xs text-slate-300 space-y-1">
+                        <p class="font-bold text-cyan-400 mb-1">✅ Kurikulum HTML yang Telah Dikuasai:</p>
+                        <p>• Level 1: Sejarah Perkembangan HTML (1991 - HTML5)</p>
+                        <p>• Level 2: Cara Kerja HTML, DOM Tree & Client-Server</p>
+                        <p>• Level 3: Struktur Dasar, Void Tag & Tag Semantik HTML</p>
+                        <p>• Level 4: Sintaks Atribut, href/src/alt & Atribut Global</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <button id="status-secondary-btn" class="w-full py-3.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm rounded-xl border border-slate-600 transition cursor-pointer">
+                        🗺️ Pilih Level
+                    </button>
+                    <button id="status-primary-btn" class="font-pixel w-full py-3.5 bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-white text-xs sm:text-sm rounded-xl border-b-4 border-green-800 shadow-lg transition active:scale-95 cursor-pointer">
+                        LANJUT LEVEL ▶
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. RETRO WEB AUDIO API SOUND SYNTHESIZER
+        // ==========================================
+        class RetroAudio {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            playTone(freq, type, duration, startTime = 0, slideFreq = null, volume = 0.15) {
+                if (this.muted) return;
+                try {
+                    this.init();
+                    const now = this.ctx.currentTime + startTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, now);
+                    if (slideFreq) {
+                        osc.frequency.exponentialRampToValueAtTime(slideFreq, now + duration);
+                    }
+
+                    gain.gain.setValueAtTime(volume, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+
+                    osc.start(now);
+                    osc.stop(now + duration);
+                } catch (e) {
+                    // Ignore audio context autoplay errors before interaction
+                }
+            }
+
+            jump() {
+                this.playTone(220, 'square', 0.18, 0, 560, 0.12);
+            }
+
+            coin() {
+                this.playTone(987.77, 'sine', 0.08, 0, null, 0.15); // B5
+                this.playTone(1318.51, 'sine', 0.22, 0.08, null, 0.15); // E6
+            }
+
+            bumpBlock() {
+                this.playTone(160, 'triangle', 0.12, 0, 90, 0.2);
+            }
+
+            openMystery() {
+                this.playTone(523.25, 'square', 0.08, 0, null, 0.12);
+                this.playTone(659.25, 'square', 0.08, 0.08, null, 0.12);
+                this.playTone(783.99, 'square', 0.16, 0.16, null, 0.12);
+            }
+
+            stompEnemy() {
+                this.playTone(300, 'sawtooth', 0.14, 0, 80, 0.18);
+            }
+
+            correctAnswer() {
+                this.playTone(523.25, 'triangle', 0.1, 0, null, 0.18);
+                this.playTone(659.25, 'triangle', 0.1, 0.1, null, 0.18);
+                this.playTone(783.99, 'triangle', 0.1, 0.2, null, 0.18);
+                this.playTone(1046.50, 'triangle', 0.28, 0.3, null, 0.2);
+            }
+
+            wrongAnswer() {
+                this.playTone(200, 'sawtooth', 0.18, 0, 140, 0.16);
+                this.playTone(140, 'sawtooth', 0.25, 0.18, 95, 0.16);
+            }
+
+            hurt() {
+                this.playTone(320, 'sawtooth', 0.15, 0, 120, 0.2);
+                this.playTone(220, 'sawtooth', 0.25, 0.15, 70, 0.2);
+            }
+
+            levelClear() {
+                const notes = [392.00, 523.25, 659.25, 783.99, 659.25, 1046.50];
+                const times = [0, 0.11, 0.22, 0.33, 0.46, 0.6];
+                notes.forEach((n, i) => {
+                    this.playTone(n, 'square', i === notes.length - 1 ? 0.35 : 0.11, times[i], null, 0.14);
+                });
+            }
+        }
+
+        const sfx = new RetroAudio();
+
+        // ==========================================
+        // 2. KURIKULUM 4 LEVEL HTML (12 MATERI & KUIS)
+        // ==========================================
+        const LEVELS_DATA = [
+            {
+                id: 1,
+                name: "Sejarah Perkembangan HTML",
+                difficulty: "MUDAH",
+                badgeColor: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40",
+                skyTop: "#38bdf8",
+                skyBottom: "#bae6fd",
+                hillColor: "#16a34a",
+                groundTop: "#22c55e",
+                groundBody: "#92400e",
+                worldWidth: 2700,
+                enemySpeed: 1.3,
+                blocks: [
+                    {
+                        title: "1.1 Penemu HTML di CERN (1991)",
+                        content: `
+                            <p><b>HTML</b> (<i>HyperText Markup Language</i>) pertama kali diciptakan oleh ilmuwan komputer asal Inggris bernama <b>Tim Berners-Lee</b> pada tahun <b>1991</b> saat bekerja di lembaga riset <b>CERN</b>, Swiss.</p>
+                            <p>Awalnya HTML dirancang agar para peneliti di seluruh dunia dapat saling berbagi dan menautkan dokumen ilmiah melalui jaringan internet dengan mudah.</p>
+                        `,
+                        quiz: {
+                            question: "Siapakah tokoh penemu HTML pertama kali pada tahun 1991 di CERN?",
+                            options: [
+                                "Brendan Eich",
+                                "Tim Berners-Lee",
+                                "Linus Torvalds",
+                                "Guido van Rossum"
+                            ],
+                            correct: 1,
+                            explanation: "Tim Berners-Lee menciptakan HTML pada tahun 1991 di CERN sekaligus menemukan World Wide Web (WWW)."
+                        }
+                    },
+                    {
+                        title: "1.2 Evolusi Versi HTML hingga HTML5",
+                        content: `
+                            <p>Sejak versi pertamanya (18 tag dasar), HTML terus berevolusi: <b>HTML 2.0 (1995)</b>, <b>HTML 3.2 (1997)</b>, <b>HTML 4.01 (1999)</b>, hingga standar modern <b>HTML5</b> (resmi dirilis tahun <b>2014</b>).</p>
+                            <p><b>HTML5</b> membawa dukungan bawaan untuk <code>&lt;video&gt;</code>, <code>&lt;audio&gt;</code>, <code>&lt;canvas&gt;</code>, dan tag semantik tanpa memerlukan plugin eksternal seperti Flash.</p>
+                        `,
+                        quiz: {
+                            question: "Keunggulan utama standar HTML5 yang resmi dirilis pada tahun 2014 adalah...",
+                            options: [
+                                "Hanya bisa menampilkan teks hitam putih",
+                                "Mendukung audio, video, dan grafis secara native tanpa plugin tambahan",
+                                "Menggantikan sepenuhnya fungsi CSS dan JavaScript",
+                                "Tidak lagi memerlukan tag pembuka dan penutup"
+                            ],
+                            correct: 1,
+                            explanation: "HTML5 menghadirkan dukungan multimedia native (<audio>, <video>, <canvas>) serta elemen semantik modern."
+                        }
+                    },
+                    {
+                        title: "1.3 Peran W3C dan WHATWG",
+                        content: `
+                            <p>Agar kode HTML dapat tampil seragam di semua browser, standar web diatur oleh dua organisasi utama:</p>
+                            <ul class="list-disc pl-5 space-y-1">
+                                <li><b>W3C</b> (<i>World Wide Web Consortium</i>): Didirikan oleh Tim Berners-Lee pada 1994 untuk merumuskan standar terbuka web.</li>
+                                <li><b>WHATWG</b>: Konsorsium pengembang browser modern yang kini memelihara <i>HTML Living Standard</i> agar terus diperbarui secara berkelanjutan.</li>
+                            </ul>
+                        `,
+                        quiz: {
+                            question: "Organisasi manakah yang didirikan Tim Berners-Lee pada tahun 1994 untuk mengembangkan standar web?",
+                            options: [
+                                "IEEE",
+                                "W3C (World Wide Web Consortium)",
+                                "ISO",
+                                "ICANN"
+                            ],
+                            correct: 1,
+                            explanation: "W3C (World Wide Web Consortium) didirikan tahun 1994 untuk menjaga standar terbuka pada teknologi web."
+                        }
+                    }
+                ]
+            },
+            {
+                id: 2,
+                name: "Cara Kerja HTML",
+                difficulty: "SEDANG",
+                badgeColor: "bg-sky-500/20 text-sky-300 border-sky-500/40",
+                skyTop: "#0284c7",
+                skyBottom: "#7dd3fc",
+                hillColor: "#15803d",
+                groundTop: "#10b981",
+                groundBody: "#78350f",
+                worldWidth: 3000,
+                enemySpeed: 1.9,
+                blocks: [
+                    {
+                        title: "2.1 Konsep Hypertext dan Markup Language",
+                        content: `
+                            <p>HTML bukanlah bahasa pemrograman (karena tidak memiliki logika percabangan/perulangan), melainkan <b>bahasa markah (Markup Language)</b>.</p>
+                            <ul class="list-disc pl-5 space-y-1">
+                                <li><b>Hypertext:</b> Teks yang memiliki tautan (<i>hyperlink</i>) untuk berpindah antar halaman web.</li>
+                                <li><b>Markup:</b> Sistem penanda menggunakan <code>&lt;tag&gt;</code> untuk memberi tahu browser peran setiap bagian konten (judul, paragraf, gambar).</li>
+                            </ul>
+                        `,
+                        quiz: {
+                            question: "Mengapa HTML dikategorikan sebagai Markup Language dan bukan bahasa pemrograman?",
+                            options: [
+                                "Karena hanya bisa dijalankan secara offline",
+                                "Karena HTML berfungsi menandai struktur konten menggunakan tag, bukan logika pemrosesan data",
+                                "Karena HTML tidak bisa dibuka di browser",
+                                "Karena HTML tidak memiliki aturan penulisan"
+                            ],
+                            correct: 1,
+                            explanation: "Markup Language bertugas memberi struktur dan makna pada konten halaman web melalui tag."
+                        }
+                    },
+                    {
+                        title: "2.2 Cara Browser Membaca HTML & Membangun DOM",
+                        content: `
+                            <p>Ketika file berekstensi <code>.html</code> dibuka oleh <b>Web Browser</b> (Chrome, Firefox, Edge, Safari), browser melakukan proses <i>parsing</i>:</p>
+                            <p>Browser membaca kode HTML dari atas ke bawah, lalu menyusunnya di memori menjadi struktur pohon objek yang disebut <b>DOM Tree</b> (<i>Document Object Model</i>) sebelum merendernya menjadi tampilan visual di layar.</p>
+                        `,
+                        quiz: {
+                            question: "Struktur pohon objek yang dibangun oleh browser saat membaca dokumen HTML disebut...",
+                            options: [
+                                "SQL Table",
+                                "DOM (Document Object Model)",
+                                "DNS Cache",
+                                "FTP Directory"
+                            ],
+                            correct: 1,
+                            explanation: "Browser mem-parsing kode HTML menjadi DOM Tree agar struktur halaman dapat dirender dan dimanipulasi."
+                        }
+                    },
+                    {
+                        title: "2.3 Alur Request-Response Client dan Server",
+                        content: `
+                            <p>Saat kamu mengetik alamat situs di browser, terjadi komunikasi <b>Client-Server</b> melalui protokol <b>HTTP/HTTPS</b>:</p>
+                            <ol class="list-decimal pl-5 space-y-1">
+                                <li><b>Request:</b> Browser (<i>Client</i>) mengirim permintaan halaman ke <i>Web Server</i>.</li>
+                                <li><b>Response:</b> Web Server membalas dengan mengirimkan file dokumen <code>.html</code> beserta aset pendukungnya ke browser untuk ditampilkan.</li>
+                            </ol>
+                        `,
+                        quiz: {
+                            question: "Dalam arsitektur web, pihak yang meminta dan menerjemahkan file HTML menjadi tampilan visual adalah...",
+                            options: [
+                                "Web Browser (Client)",
+                                "Database Server",
+                                "Router Jaringan",
+                                "Compiler C++"
+                            ],
+                            correct: 0,
+                            explanation: "Web Browser berperan sebagai Client yang mengirimkan HTTP Request dan merender dokumen HTML dari server."
+                        }
+                    }
+                ]
+            },
+            {
+                id: 3,
+                name: "Tag HTML",
+                difficulty: "SULIT",
+                badgeColor: "bg-amber-500/20 text-amber-300 border-amber-500/40",
+                skyTop: "#4338ca",
+                skyBottom: "#818cf8",
+                hillColor: "#0f766e",
+                groundTop: "#14b8a6",
+                groundBody: "#581c87",
+                worldWidth: 3300,
+                enemySpeed: 2.5,
+                blocks: [
+                    {
+                        title: "3.1 Struktur Dasar Dokumen HTML",
+                        content: `
+                            <p>Setiap dokumen HTML yang valid memiliki kerangka utama berikut:</p>
+                            <ul class="list-disc pl-5 space-y-1">
+                                <li><code>&lt;!DOCTYPE html&gt;</code> : Deklarasi bahwa dokumen memakai standar HTML5.</li>
+                                <li><code>&lt;html&gt;</code> : Elemen akar pembungkus seluruh halaman.</li>
+                                <li><code>&lt;head&gt;</code> : Berisi metadata, judul tab (<code>&lt;title&gt;</code>), dan tautan CSS.</li>
+                                <li><code>&lt;body&gt;</code> : Berisi seluruh konten yang tampil di layar pengguna.</li>
+                            </ul>
+                        `,
+                        quiz: {
+                            question: "Bagian struktur HTML manakah yang berfungsi menampung seluruh konten visual yang tampil di layar pengguna?",
+                            options: [
+                                "<head>",
+                                "<meta>",
+                                "<body>",
+                                "<!DOCTYPE html>"
+                            ],
+                            correct: 2,
+                            explanation: "Tag <body> berisi semua konten yang terlihat pengguna seperti teks, gambar, tombol, dan tautan."
+                        }
+                    },
+                    {
+                        title: "3.2 Tag Berpasangan vs Void Tag (Self-Closing)",
+                        content: `
+                            <p>Berdasarkan cara penulisannya, tag HTML terbagi dua:</p>
+                            <ul class="list-disc pl-5 space-y-1">
+                                <li><b>Tag Berpasangan:</b> Memiliki tag pembuka dan penutup dengan garis miring, contoh: <code>&lt;p&gt;Halo&lt;/p&gt;</code>.</li>
+                                <li><b>Void Tag (Tag Kosong):</b> Tidak membungkus teks dan tidak butuh tag penutup, contoh: <code>&lt;br&gt;</code> (baris baru), <code>&lt;hr&gt;</code> (garis horizontal), dan <code>&lt;img&gt;</code> (gambar).</li>
+                            </ul>
+                        `,
+                        quiz: {
+                            question: "Manakah di bawah ini yang termasuk Void Tag (tidak memerlukan tag penutup)?",
+                            options: [
+                                "<h1>",
+                                "<p>",
+                                "<img>",
+                                "<a>"
+                            ],
+                            correct: 2,
+                            explanation: "<img>, <br>, dan <hr> adalah contoh void tag yang berdiri sendiri tanpa tag penutup."
+                        }
+                    },
+                    {
+                        title: "3.3 Tag Konten & Semantik Dasar",
+                        content: `
+                            <p>Beberapa tag paling sering dipakai untuk menyusun konten halaman web:</p>
+                            <ul class="list-disc pl-5 space-y-1">
+                                <li><code>&lt;h1&gt;</code> sampai <code>&lt;h6&gt;</code> : Judul & subjudul (<code>&lt;h1&gt;</code> paling besar/utama).</li>
+                                <li><code>&lt;p&gt;</code> : Paragraf teks.</li>
+                                <li><code>&lt;a&gt;</code> : Anchor untuk membuat tautan (link).</li>
+                                <li><code>&lt;ul&gt;</code> &amp; <code>&lt;li&gt;</code> : Membuat daftar berpoin (<i>unordered list</i>).</li>
+                            </ul>
+                        `,
+                        quiz: {
+                            question: "Kombinasi tag yang tepat untuk membuat daftar berpoin (bullet list) di HTML adalah...",
+                            options: [
+                                "<p> dan <br>",
+                                "<ul> dan <li>",
+                                "<h1> dan <h6>",
+                                "<a> dan <hr>"
+                            ],
+                            correct: 1,
+                            explanation: "<ul> (Unordered List) membungkus setiap item daftar yang ditulis dengan tag <li> (List Item)."
+                        }
+                    }
+                ]
+            },
+            {
+                id: 4,
+                name: "Atribut HTML",
+                difficulty: "SANGAT SULIT",
+                badgeColor: "bg-rose-500/20 text-rose-300 border-rose-500/40",
+                skyTop: "#1e1b4b",
+                skyBottom: "#4c1d95",
+                hillColor: "#312e81",
+                groundTop: "#6366f1",
+                groundBody: "#1e293b",
+                worldWidth: 3650,
+                enemySpeed: 3.1,
+                blocks: [
+                    {
+                        title: "4.1 Sintaks Atribut pada Tag Pembuka",
+                        content: `
+                            <p><b>Atribut HTML</b> memberikan informasi tambahan atau konfigurasi khusus pada suatu elemen.</p>
+                            <p>Aturan penulisannya: Selalu diletakkan di dalam <b>tag pembuka</b> dengan format pasangan <code>nama_atribut="nilai"</code>.</p>
+                            <p>Contoh: <code>&lt;html lang="id"&gt;</code> memberitahu browser bahwa bahasa utama halaman adalah Bahasa Indonesia.</p>
+                        `,
+                        quiz: {
+                            question: "Di manakah posisi penulisan atribut HTML yang benar?",
+                            options: [
+                                "Di dalam tag penutup, misalnya </p class=\"teks\">",
+                                "Di dalam tag pembuka dengan format nama=\"nilai\"",
+                                "Di luar tanda kurung siku tag",
+                                "Hanya boleh ditulis di bagian <head>"
+                            ],
+                            correct: 1,
+                            explanation: "Atribut selalu ditulis di dalam tag pembuka dengan sintaks nama=\"nilai\"."
+                        }
+                    },
+                    {
+                        title: "4.2 Atribut Wajib: href, src, dan alt",
+                        content: `
+                            <p>Beberapa tag membutuhkan atribut spesifik agar berfungsi:</p>
+                            <ul class="list-disc pl-5 space-y-1">
+                                <li><code>href</code> pada <code>&lt;a href="https://..."&gt;</code> : Menentukan alamat URL tujuan tautan.</li>
+                                <li><code>src</code> pada <code>&lt;img src="foto.png"&gt;</code> : Menentukan lokasi/sumber file gambar.</li>
+                                <li><code>alt</code> pada <code>&lt;img alt="Deskripsi"&gt;</code> : Teks alternatif jika gambar gagal dimuat & untuk aksesibilitas pembaca layar.</li>
+                            </ul>
+                        `,
+                        quiz: {
+                            question: "Atribut pada tag <img> yang berfungsi menampilkan teks pengganti ketika gambar gagal dimuat adalah...",
+                            options: [
+                                "href",
+                                "src",
+                                "alt",
+                                "link"
+                            ],
+                            correct: 2,
+                            explanation: "Atribut alt (alternative text) menampilkan deskripsi gambar jika gagal dimuat dan membantu teknologi screen reader."
+                        }
+                    },
+                    {
+                        title: "4.3 Atribut Global: id, class, style, dan title",
+                        content: `
+                            <p><b>Atribut Global</b> dapat digunakan pada hampir semua tag HTML:</p>
+                            <ul class="list-disc pl-5 space-y-1">
+                                <li><code>id</code> : Penanda unik untuk <b>satu elemen spesifik</b> di halaman.</li>
+                                <li><code>class</code> : Penanda kelompok yang bisa dipakai ulang oleh <b>banyak elemen</b> sekaligus untuk CSS/JS.</li>
+                                <li><code>style</code> : Menambahkan gaya CSS langsung (<i>inline CSS</i>).</li>
+                                <li><code>title</code> : Menampilkan teks <i>tooltip</i> saat kursor diarahkan ke elemen.</li>
+                            </ul>
+                        `,
+                        quiz: {
+                            question: "Perbedaan utama antara atribut id dan class pada HTML adalah...",
+                            options: [
+                                "id bersifat unik untuk satu elemen, sedangkan class dapat digunakan pada banyak elemen",
+                                "class hanya untuk tag <img>, sedangkan id untuk tag <p>",
+                                "id tidak boleh diberi nilai teks",
+                                "class hanya berlaku di HTML versi lama"
+                            ],
+                            correct: 0,
+                            explanation: "Atribut id harus unik per halaman, sedangkan atribut class dapat dipakai bersama oleh banyak elemen."
+                        }
+                    }
+                ]
+            }
+        ];
+
+        // ==========================================
+        // 3. CANVAS & GAME ENGINE STATE
+        // ==========================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let currentLevelIdx = 0;
+        let score = 0;
+        let lives = 3;
+        let isGameRunning = false;
+        let isModalOpen = false;
+        let cameraX = 0;
+        let globalTick = 0;
+
+        // World Entities
+        let platforms = [];
+        let movingPlatforms = [];
+        let pipes = [];
+        let questionBlocks = [];
+        let coins = [];
+        let enemies = [];
+        let particles = [];
+        let clouds = [];
+        let flagGoal = null;
+
+        // Input State
+        const keys = { left: false, right: false, up: false };
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            // Reposition ground-based elements if already built
+            if (isGameRunning) {
+                const oldGroundY = groundY;
+                groundY = Math.max(360, canvas.height - 84);
+                const dy = groundY - oldGroundY;
+                if (Math.abs(dy) > 1) {
+                    platforms.forEach(p => p.y += dy);
+                    movingPlatforms.forEach(mp => { mp.y += dy; mp.baseY += dy; });
+                    pipes.forEach(pipe => pipe.y += dy);
+                    questionBlocks.forEach(qb => { qb.y += dy; qb.baseY += dy; });
+                    coins.forEach(c => c.y += dy);
+                    enemies.forEach(e => e.y += dy);
+                    if (flagGoal) flagGoal.y += dy;
+                    player.y += dy;
+                }
+            }
+        }
+
+        let groundY = Math.max(360, window.innerHeight - 84);
+        window.addEventListener('resize', resizeCanvas);
+
+        // Toast Helper
+        let toastTimeout = null;
+        function showToast(msg, duration = 2600) {
+            const toast = document.getElementById('toast-banner');
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, duration);
+        }
+
+        // ==========================================
+        // 4. PLAYER OBJECT
+        // ==========================================
+        const player = {
+            x: 90,
+            y: 200,
+            width: 36,
+            height: 46,
+            vx: 0,
+            vy: 0,
+            speed: 5.4,
+            jumpForce: -13.6,
+            gravity: 0.62,
+            grounded: false,
+            facing: 'right',
+            invulnTimer: 0,
+            animTick: 0,
+
+            reset(x = 90, y = 180) {
+                this.x = x;
+                this.y = y;
+                this.vx = 0;
+                this.vy = 0;
+                this.grounded = false;
+                this.invulnTimer = 45;
+            },
+
+            update() {
+                if (isModalOpen) return;
+
+                if (this.invulnTimer > 0) this.invulnTimer--;
+
+                // Horizontal Input
+                if (keys.left) {
+                    this.vx = -this.speed;
+                    this.facing = 'left';
+                } else if (keys.right) {
+                    this.vx = this.speed;
+                    this.facing = 'right';
+                } else {
+                    this.vx *= 0.78;
+                    if (Math.abs(this.vx) < 0.15) this.vx = 0;
+                }
+
+                // Jump Input
+                if (keys.up && this.grounded) {
+                    this.vy = this.jumpForce;
+                    this.grounded = false;
+                    sfx.jump();
+                    spawnParticles(this.x + this.width / 2, this.y + this.height, '#ffffff', 5);
+                }
+
+                // Gravity
+                this.vy += this.gravity;
+                if (this.vy > 16) this.vy = 16;
+
+                // Combine solid colliders
+                const allSolids = [...platforms, ...movingPlatforms, ...pipes, ...questionBlocks];
+
+                // Move X
+                this.x += this.vx;
+                for (let s of allSolids) {
+                    if (rectIntersect(this, s)) {
+                        if (this.vx > 0) this.x = s.x - this.width;
+                        else if (this.vx < 0) this.x = s.x + s.w;
+                        this.vx = 0;
+                    }
+                }
+
+                // Move Y
+                this.y += this.vy;
+                const wasGrounded = this.grounded;
+                this.grounded = false;
+
+                for (let s of allSolids) {
+                    if (rectIntersect(this, s)) {
+                        if (this.vy > 0) {
+                            this.y = s.y - this.height;
+                            this.vy = 0;
+                            this.grounded = true;
+                            // Carry player horizontally on moving platform
+                            if (s.vx) {
+                                this.x += s.vx;
+                            }
+                        } else if (this.vy < 0) {
+                            this.y = s.y + s.h;
+                            this.vy = 0;
+                            // Headbutt collision!
+                            if (s.isQuestionBlock) {
+                                s.bumpOffset = -10;
+                                if (!s.solved) {
+                                    sfx.openMystery();
+                                    openMaterialModal(s);
+                                } else {
+                                    sfx.bumpBlock();
+                                    showToast("✅ Materi blok ini sudah kamu kuasai!");
+                                }
+                            } else {
+                                sfx.bumpBlock();
+                            }
+                        }
+                    }
+                }
+
+                // World Boundaries
+                const maxW = LEVELS_DATA[currentLevelIdx].worldWidth;
+                if (this.x < 0) this.x = 0;
+                if (this.x + this.width > maxW) this.x = maxW - this.width;
+
+                // Pit Fall Check
+                if (this.y > canvas.height + 120) {
+                    damagePlayer();
+                }
+
+                if (Math.abs(this.vx) > 0.4) {
+                    this.animTick++;
+                } else {
+                    this.animTick = 0;
+                }
+            },
+
+            draw(ctx, camX) {
+                if (this.invulnTimer > 0 && Math.floor(this.invulnTimer / 4) % 2 === 0) {
+                    return; // Blink effect when invulnerable
+                }
+
+                const px = Math.round(this.x - camX);
+                const py = Math.round(this.y);
+
+                ctx.save();
+
+                // Cap (Red Mario-style Web Dev Hat)
+                ctx.fillStyle = '#ef4444';
+                ctx.fillRect(px + (this.facing === 'right' ? 6 : 4), py, 26, 9);
+                ctx.fillRect(px + (this.facing === 'right' ? 14 : 0), py + 5, 22, 4);
+
+                // Face
+                ctx.fillStyle = '#fde047';
+                ctx.fillRect(px + 6, py + 9, 24, 14);
+
+                // Eye & Mustache
+                ctx.fillStyle = '#0f172a';
+                const eyeX = this.facing === 'right' ? px + 22 : px + 9;
+                ctx.fillRect(eyeX, py + 12, 4, 5);
+                ctx.fillRect(px + (this.facing === 'right' ? 14 : 6), py + 19, 16, 4);
+
+                // Red Shirt
+                ctx.fillStyle = '#dc2626';
+                ctx.fillRect(px + 5, py + 23, 26, 11);
+
+                // Blue Overalls
+                ctx.fillStyle = '#2563eb';
+                ctx.fillRect(px + 6, py + 31, 24, 10);
+                // Gold Buttons
+                ctx.fillStyle = '#facc15';
+                ctx.fillRect(px + 10, py + 27, 4, 4);
+                ctx.fillRect(px + 22, py + 27, 4, 4);
+
+                // Boots (Animated)
+                ctx.fillStyle = '#78350f';
+                const step = !this.grounded ? 3 : (Math.floor(this.animTick / 6) % 2 === 1 ? 3 : 0);
+                ctx.fillRect(px + 4, py + 40 - step, 12, 6);
+                ctx.fillRect(px + 20, py + 40 + (step ? -1 : 0), 12, 6);
+
+                ctx.restore();
+            }
+        };
+
+        // ==========================================
+        // 5. LEVEL BUILDER (4 DISTINCT DIFFICULTIES)
+        // ==========================================
+        function buildLevel(idx) {
+            const lvl = LEVELS_DATA[idx];
+            groundY = Math.max(360, canvas.height - 84);
+
+            platforms = [];
+            movingPlatforms = [];
+            pipes = [];
+            questionBlocks = [];
+            coins = [];
+            enemies = [];
+            particles = [];
+            clouds = [];
+
+            // Generate Decorative Clouds
+            for (let i = 0; i < 18; i++) {
+                clouds.push({
+                    x: i * 240 + Math.random() * 80,
+                    y: 65 + (i % 3) * 35,
+                    scale: 0.8 + (i % 3) * 0.25,
+                    speed: 0.15 + (i % 2) * 0.1
+                });
+            }
+
+            const W = lvl.worldWidth;
+
+            // Helper functions to build level layout cleanly
+            const addGround = (x, w) => {
+                platforms.push({ x, y: groundY, w, h: 160, type: 'ground' });
+            };
+            const addBrick = (x, y, w) => {
+                platforms.push({ x, y, w, h: 28, type: 'brick' });
+            };
+            const addMovingPlat = (x, y, w, rangeX, speedX) => {
+                movingPlatforms.push({
+                    x, y, baseX: x, baseY: y, w, h: 24,
+                    rangeX, speedX, vx: speedX, type: 'moving'
+                });
+            };
+            const addPipe = (x, height) => {
+                pipes.push({ x, y: groundY - height, w: 58, h: height, type: 'pipe' });
+            };
+            const addMystery = (x, y, materialIndex) => {
+                questionBlocks.push({
+                    x, y, baseY: y, w: 38, h: 38,
+                    isQuestionBlock: true,
+                    materialIndex,
+                    solved: false,
+                    bumpOffset: 0
+                });
+            };
+            const addCoinRow = (startX, y, count, gap = 36) => {
+                for (let i = 0; i < count; i++) {
+                    coins.push({ x: startX + i * gap, y, r: 11, collected: false });
+                }
+            };
+            const addBug = (x, minX, maxX, speedMul = 1) => {
+                enemies.push({
+                    x, y: groundY - 32, w: 34, h: 32,
+                    minX, maxX,
+                    vx: lvl.enemySpeed * speedMul * (Math.random() < 0.5 ? 1 : -1),
+                    alive: true
+                });
+            };
+
+            // LEVEL 1: MUDAH (Sejarah HTML - celah kecil, musuh sedikit & lambat)
+            if (idx === 0) {
+                addGround(0, 780);
+                addGround(870, 820);
+                addGround(1780, 920);
+
+                // Section 1 -> Mystery 1
+                addBrick(260, groundY - 115, 110);
+                addMystery(390, groundY - 115, 0);
+                addCoinRow(270, groundY - 155, 3);
+                addBug(560, 430, 740, 0.9);
+
+                // Pipe & Pit 1
+                addPipe(700, 62);
+                addCoinRow(800, groundY - 95, 2, 42);
+
+                // Section 2 -> Mystery 2
+                addBrick(1020, groundY - 110, 140);
+                addBrick(1210, groundY - 185, 110);
+                addMystery(1245, groundY - 285, 1);
+                addCoinRow(1035, groundY - 150, 4);
+                addBug(1380, 1120, 1640, 1.0);
+
+                // Section 3 -> Mystery 3
+                addPipe(1880, 74);
+                addBrick(2040, groundY - 120, 160);
+                addMystery(2100, groundY - 220, 2);
+                addCoinRow(2050, groundY - 160, 4);
+                addBug(2260, 1980, 2450, 1.0);
+            }
+            // LEVEL 2: SEDANG (Cara Kerja HTML - pipa bertingkat, platform melayang, musuh sedang)
+            else if (idx === 1) {
+                addGround(0, 720);
+                addGround(840, 760);
+                addGround(1740, 620);
+                addGround(2490, 510);
+
+                // Section 1 -> Mystery 1
+                addPipe(300, 68);
+                addBrick(420, groundY - 130, 120);
+                addMystery(460, groundY - 230, 0);
+                addCoinRow(425, groundY - 170, 3);
+                addBug(540, 380, 690, 1.0);
+
+                // Section 2 -> Mystery 2
+                addPipe(910, 86);
+                addBrick(1050, groundY - 125, 110);
+                addMovingPlat(1210, groundY - 165, 110, 90, 1.4);
+                addMystery(1390, groundY - 190, 1);
+                addBug(1260, 1020, 1550, 1.1);
+                addCoinRow(1055, groundY - 165, 3);
+
+                // Section 3 -> Mystery 3
+                addBrick(1840, groundY - 120, 130);
+                addPipe(2040, 95);
+                addMystery(2170, groundY - 150, 2);
+                addBug(1900, 1770, 2000, 1.1);
+                addMovingPlat(2370, groundY - 110, 95, 60, 1.5);
+                addCoinRow(2540, groundY - 70, 4);
+            }
+            // LEVEL 3: SULIT (Tag HTML - jurang lebar, platform bergerak, banyak musuh)
+            else if (idx === 2) {
+                addGround(0, 620);
+                addGround(860, 640);
+                addGround(1780, 650);
+                addGround(2710, 590);
+
+                // Section 1 -> Mystery 1
+                addBrick(250, groundY - 115, 95);
+                addMystery(410, groundY - 155, 0);
+                addBug(430, 240, 590, 1.0);
+                addMovingPlat(660, groundY - 110, 105, 85, 1.8);
+                addCoinRow(680, groundY - 160, 3);
+
+                // Section 2 -> Mystery 2
+                addPipe(940, 92);
+                addBrick(1090, groundY - 145, 95);
+                addBrick(1240, groundY - 215, 95);
+                addMystery(1268, groundY - 315, 1);
+                addBug(1120, 1010, 1460, 1.15);
+                addBug(1320, 1010, 1460, 1.0);
+
+                // Gap 2 with Moving Platforms
+                addMovingPlat(1550, groundY - 120, 100, 95, 2.0);
+                addCoinRow(1570, groundY - 170, 3);
+
+                // Section 3 -> Mystery 3
+                addPipe(1870, 80);
+                addBrick(2020, groundY - 135, 110);
+                addMystery(2190, groundY - 180, 2);
+                addBug(2100, 1940, 2390, 1.2);
+                addMovingPlat(2480, groundY - 115, 100, 95, 2.1);
+                addCoinRow(2750, groundY - 75, 4);
+            }
+            // LEVEL 4: SANGAT SULIT (Atribut HTML - platform sempit & bergerak cepat, rintangan padat)
+            else {
+                addGround(0, 540);
+                addGround(880, 560);
+                addGround(1820, 580);
+                addGround(2820, 830);
+
+                // Section 1 -> Mystery 1
+                addPipe(240, 86);
+                addBrick(370, groundY - 145, 80);
+                addMystery(475, groundY - 215, 0);
+                addBug(390, 305, 515, 1.1);
+
+                // Multi-gap moving bridge
+                addMovingPlat(590, groundY - 110, 90, 85, 2.2);
+                addMovingPlat(750, groundY - 165, 90, 75, -2.2);
+                addCoinRow(620, groundY - 210, 4);
+
+                // Section 2 -> Mystery 2
+                addBug(1020, 900, 1400, 1.15);
+                addBug(1260, 900, 1400, 1.2);
+                addBrick(1010, groundY - 125, 80);
+                addBrick(1150, groundY - 205, 80);
+                addMystery(1290, groundY - 265, 1);
+
+                // Second Moving Gap
+                addMovingPlat(1500, groundY - 125, 88, 95, 2.4);
+                addMovingPlat(1675, groundY - 175, 88, 85, -2.3);
+                addCoinRow(1540, groundY - 225, 4);
+
+                // Section 3 -> Mystery 3
+                addPipe(1920, 102);
+                addBrick(2070, groundY - 145, 85);
+                addBrick(2220, groundY - 215, 85);
+                addMystery(2340, groundY - 275, 2);
+                addBug(2120, 1990, 2370, 1.2);
+
+                // Final Gauntlet before Flag
+                addMovingPlat(2470, groundY - 125, 90, 95, 2.5);
+                addMovingPlat(2660, groundY - 165, 90, 85, -2.4);
+                addBug(3020, 2850, 3360, 1.25);
+                addBug(3250, 2850, 3360, 1.15);
+                addCoinRow(2920, groundY - 80, 5);
+            }
+
+            // Finish Flagpole at end of world
+            flagGoal = {
+                x: W - 170,
+                y: groundY - 195,
+                w: 44,
+                h: 195
+            };
+        }
+
+        // ==========================================
+        // 6. COLLISION & PARTICLES HELPER
+        // ==========================================
+        function rectIntersect(a, b) {
+            return (
+                a.x < b.x + b.w &&
+                a.x + a.width > b.x &&
+                a.y < b.y + b.h &&
+                a.y + a.height > b.y
+            );
+        }
+
+        function boxIntersect(a, b) {
+            return (
+                a.x < b.x + b.w &&
+                a.x + a.w > b.x &&
+                a.y < b.y + b.h &&
+                a.y + a.h > b.y
+            );
+        }
+
+        function spawnParticles(x, y, color, count = 8) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x, y,
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: (Math.random() - 1) * 6,
+                    size: 4 + Math.random() * 4,
+                    color,
+                    life: 24 + Math.random() * 12
+                });
+            }
+        }
+
+        function damagePlayer() {
+            if (player.invulnTimer > 0) return;
+            sfx.hurt();
+            lives--;
+            updateHUD();
+            spawnParticles(player.x + player.width / 2, player.y + player.height / 2, '#ef4444', 14);
+
+            if (lives <= 0) {
+                openStatusModal('gameover');
+            } else {
+                showToast(`💔 Awas! Sisa nyawa kamu: ${lives}`);
+                player.reset(90, groundY - 140);
+            }
+        }
+
+        // ==========================================
+        // 7. LEARNING & QUIZ MODAL SYSTEM
+        // ==========================================
+        let activeQuestionBlock = null;
+
+        function openMaterialModal(block) {
+            activeQuestionBlock = block;
+            isModalOpen = true;
+            keys.left = false;
+            keys.right = false;
+            keys.up = false;
+
+            const lvl = LEVELS_DATA[currentLevelIdx];
+            const item = lvl.blocks[block.materialIndex];
+
+            document.getElementById('modal-materi-num').textContent = `Materi ${block.materialIndex + 1} dari ${lvl.blocks.length}`;
+            document.getElementById('modal-level-title').textContent = `Level ${lvl.id}: ${lvl.name}`;
+            document.getElementById('material-title').textContent = item.title;
+            document.getElementById('material-body').innerHTML = item.content;
+            document.getElementById('quiz-question').textContent = item.quiz.question;
+
+            const feedback = document.getElementById('quiz-feedback');
+            feedback.classList.add('hidden');
+
+            const optionsContainer = document.getElementById('quiz-options');
+            optionsContainer.innerHTML = '';
+
+            item.quiz.options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left p-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border-2 border-slate-600 hover:border-cyan-400 text-slate-100 text-sm sm:text-base font-medium transition active:scale-[0.99] flex items-start gap-3 cursor-pointer";
+                const letter = String.fromCharCode(65 + idx);
+                btn.innerHTML = `<span class="px-2 py-0.5 rounded bg-slate-900 text-cyan-400 font-bold text-xs mt-0.5">${letter}</span><span>${optText}</span>`;
+                btn.onclick = () => handleQuizAnswer(idx, item.quiz, btn);
+                optionsContainer.appendChild(btn);
+            });
+
+            document.getElementById('quiz-modal').classList.remove('hidden');
+        }
+
+        function handleQuizAnswer(selectedIdx, quizData, clickedBtn) {
+            const feedback = document.getElementById('quiz-feedback');
+            feedback.classList.remove('hidden');
+
+            if (selectedIdx === quizData.correct) {
+                sfx.correctAnswer();
+                clickedBtn.className = "w-full text-left p-3.5 rounded-xl bg-emerald-600/30 border-2 border-emerald-400 text-emerald-200 text-sm sm:text-base font-bold flex items-start gap-3";
+
+                // Disable all buttons
+                const allBtns = document.getElementById('quiz-options').querySelectorAll('button');
+                allBtns.forEach(b => b.disabled = true);
+
+                feedback.className = "mt-4 p-3.5 rounded-2xl text-sm font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500";
+                feedback.innerHTML = `🎉 <b>Jawaban Tepat! (+200 Poin)</b><br><span class="text-xs font-normal text-emerald-200">${quizData.explanation}</span>`;
+
+                if (activeQuestionBlock && !activeQuestionBlock.solved) {
+                    activeQuestionBlock.solved = true;
+                    score += 200;
+                    spawnParticles(activeQuestionBlock.x + 19, activeQuestionBlock.y, '#facc15', 14);
+                    updateHUD();
+                }
+
+                setTimeout(() => {
+                    document.getElementById('quiz-modal').classList.add('hidden');
+                    isModalOpen = false;
+                    const solvedCount = questionBlocks.filter(b => b.solved).length;
+                    if (solvedCount === questionBlocks.length) {
+                        showToast("🚩 Semua 3 Materi terbuka! Menuju Bendera Finish di ujung kanan!");
+                    }
+                }, 1700);
+            } else {
+                sfx.wrongAnswer();
+                clickedBtn.className = "w-full text-left p-3.5 rounded-xl bg-rose-600/25 border-2 border-rose-500 text-rose-200 text-sm sm:text-base font-medium flex items-start gap-3 opacity-75";
+                clickedBtn.disabled = true;
+
+                feedback.className = "mt-4 p-3.5 rounded-2xl text-sm font-semibold bg-rose-500/20 text-rose-300 border border-rose-500";
+                feedback.innerHTML = `❌ <b>Kurang tepat!</b> Baca kembali kartu materi di atas dan pilih jawaban lain.`;
+            }
+        }
+
+        // ==========================================
+        // 8. HUD, LEVEL TRANSITION & STATUS MODALS
+        // ==========================================
+        function updateHUD() {
+            const lvl = LEVELS_DATA[currentLevelIdx];
+            const solvedCount = questionBlocks.filter(b => b.solved).length;
+
+            document.getElementById('lives-display').textContent = lives;
+            document.getElementById('score-display').textContent = score;
+            document.getElementById('progress-display').textContent = `${solvedCount}/${questionBlocks.length}`;
+            document.getElementById('level-num-display').textContent = `LEVEL ${lvl.id}/4`;
+            document.getElementById('level-name-display').textContent = lvl.name;
+
+            const badge = document.getElementById('level-badge-hud');
+            badge.textContent = lvl.difficulty;
+            badge.className = `text-[10px] font-bold uppercase px-2 py-0.5 rounded border ${lvl.badgeColor}`;
+        }
+
+        function startLevel(idx, resetStats = false) {
+            sfx.init();
+            if (resetStats) {
+                score = 0;
+                lives = 3;
+            }
+            currentLevelIdx = idx;
+            isModalOpen = false;
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('quiz-modal').classList.add('hidden');
+            document.getElementById('game-status-modal').classList.add('hidden');
+            document.getElementById('hud').classList.remove('hidden');
+            document.getElementById('touch-controls').classList.remove('hidden');
+
+            buildLevel(currentLevelIdx);
+            player.reset(90, groundY - 120);
+            cameraX = 0;
+            isGameRunning = true;
+            updateHUD();
+            showToast(`🎮 Level ${idx + 1}: ${LEVELS_DATA[idx].name} — Buka 3 Blok (?)!`);
+        }
+
+        let flagWarningCooldown = 0;
+
+        function checkGoalFlag() {
+            if (!flagGoal || isModalOpen) return;
+            if (flagWarningCooldown > 0) flagWarningCooldown--;
+
+            if (rectIntersect(player, flagGoal)) {
+                const solvedCount = questionBlocks.filter(b => b.solved).length;
+                if (solvedCount < questionBlocks.length) {
+                    if (flagWarningCooldown === 0) {
+                        sfx.bumpBlock();
+                        showToast(`🔒 Buka semua Blok Misteri (?) dulu! (${solvedCount}/${questionBlocks.length} Materi terbuka)`);
+                        flagWarningCooldown = 90;
+                    }
+                } else {
+                    sfx.levelClear();
+                    score += 300;
+                    updateHUD();
+                    if (currentLevelIdx < LEVELS_DATA.length - 1) {
+                        openStatusModal('levelclear');
+                    } else {
+                        openStatusModal('victory');
+                    }
+                }
+            }
+        }
+
+        function openStatusModal(type) {
+            isGameRunning = false;
+            isModalOpen = true;
+            const modal = document.getElementById('game-status-modal');
+            const icon = document.getElementById('status-icon');
+            const title = document.getElementById('status-title');
+            const msg = document.getElementById('status-message');
+            const primaryBtn = document.getElementById('status-primary-btn');
+            const secondaryBtn = document.getElementById('status-secondary-btn');
+            const victorySummary = document.getElementById('victory-curriculum-summary');
+
+            const solvedCount = questionBlocks.filter(b => b.solved).length;
+            document.getElementById('stat-score').textContent = score;
+            document.getElementById('stat-materials').textContent = `${solvedCount} / ${questionBlocks.length}`;
+            victorySummary.classList.add('hidden');
+
+            if (type === 'levelclear') {
+                icon.textContent = "🚩";
+                title.textContent = `LEVEL ${currentLevelIdx + 1} SELESAI!`;
+                title.className = "font-pixel text-xl sm:text-2xl text-emerald-400 mb-3 leading-snug";
+                msg.textContent = `Hebat! Kamu telah menuntaskan materi "${LEVELS_DATA[currentLevelIdx].name}". Siap lanjut ke level berikutnya?`;
+                primaryBtn.textContent = `LEVEL ${currentLevelIdx + 2} ▶`;
+                primaryBtn.onclick = () => startLevel(currentLevelIdx + 1, false);
+            } else if (type === 'victory') {
+                icon.textContent = "🏆";
+                title.textContent = "SELAMAT! TAMAT!";
+                title.className = "font-pixel text-xl sm:text-2xl text-yellow-400 mb-3 leading-snug";
+                msg.textContent = "Luar biasa! Kamu berhasil menaklukkan seluruh tantangan dan menguasai 4 materi fundamental HTML!";
+                document.getElementById('stat-materials').textContent = "12 / 12 (100%)";
+                victorySummary.classList.remove('hidden');
+                primaryBtn.textContent = "MAIN ULANG 🔄";
+                primaryBtn.onclick = () => startLevel(0, true);
+            } else {
+                icon.textContent = "💥";
+                title.textContent = "GAME OVER!";
+                title.className = "font-pixel text-xl sm:text-2xl text-rose-500 mb-3 leading-snug";
+                msg.textContent = "Nyawamu habis! Tetap semangat belajar HTML dan coba taklukkan level ini lagi.";
+                primaryBtn.textContent = "COBA LAGI 🔄";
+                primaryBtn.onclick = () => {
+                    lives = 3;
+                    startLevel(currentLevelIdx, false);
+                };
+            }
+
+            secondaryBtn.onclick = () => {
+                modal.classList.add('hidden');
+                document.getElementById('hud').classList.add('hidden');
+                document.getElementById('touch-controls').classList.add('hidden');
+                document.getElementById('start-screen').classList.remove('hidden');
+            };
+
+            modal.classList.remove('hidden');
+        }
+
+        // ==========================================
+        // 9. CONTROLS, FULLSCREEN & UI BINDINGS
+        // ==========================================
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+            if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') {
+                if (!isModalOpen && isGameRunning) e.preventDefault();
+                keys.up = true;
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+            if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') keys.up = false;
+        });
+
+        function bindVirtualBtn(elId, keyProp) {
+            const btn = document.getElementById(elId);
+            if (!btn) return;
+            const press = (e) => { e.preventDefault(); sfx.init(); keys[keyProp] = true; };
+            const release = (e) => { e.preventDefault(); keys[keyProp] = false; };
+
+            btn.addEventListener('touchstart', press, { passive: false });
+            btn.addEventListener('touchend', release, { passive: false });
+            btn.addEventListener('touchcancel', release, { passive: false });
+            btn.addEventListener('mousedown', press);
+            btn.addEventListener('mouseup', release);
+            btn.addEventListener('mouseleave', release);
+        }
+
+        bindVirtualBtn('btn-left', 'left');
+        bindVirtualBtn('btn-right', 'right');
+        bindVirtualBtn('btn-jump', 'up');
+
+        // Start & Level Selection Buttons
+        document.getElementById('start-campaign-btn').onclick = () => startLevel(0, true);
+
+        document.querySelectorAll('.level-select-card').forEach(card => {
+            card.onclick = () => {
+                const lvlIdx = parseInt(card.getAttribute('data-level'), 10);
+                startLevel(lvlIdx, true);
+            };
+        });
+
+        document.getElementById('btn-level-select-hud').onclick = () => {
+            isGameRunning = false;
+            document.getElementById('hud').classList.add('hidden');
+            document.getElementById('touch-controls').classList.add('hidden');
+            document.getElementById('start-screen').classList.remove('hidden');
+        };
+
+        document.getElementById('btn-restart-hud').onclick = () => {
+            if (lives <= 0) lives = 3;
+            startLevel(currentLevelIdx, false);
+        };
+
+        // Mute / Unmute Toggle
+        document.getElementById('btn-mute').onclick = () => {
+            sfx.muted = !sfx.muted;
+            document.getElementById('btn-mute').textContent = sfx.muted ? '🔇' : '🔊';
+            showToast(sfx.muted ? "🔇 Suara dimatikan" : "🔊 Suara diaktifkan", 1400);
+        };
+
+        // Fullscreen Toggle
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {
+                    showToast("ℹ️ Browser membatasi fullscreen otomatis, silakan tekan F11.");
+                });
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            }
+        }
+
+        document.getElementById('btn-fullscreen').onclick = toggleFullscreen;
+        document.getElementById('start-fullscreen-btn').onclick = toggleFullscreen;
+
+        // ==========================================
+        // 10. RENDER & GAME LOOP
+        // ==========================================
+        function updateWorldEntities() {
+            if (isModalOpen) return;
+            globalTick++;
+
+            // Update Moving Platforms
+            for (let mp of movingPlatforms) {
+                mp.x += mp.vx;
+                if (Math.abs(mp.x - mp.baseX) >= mp.rangeX) {
+                    mp.vx *= -1;
+                }
+            }
+
+            // Update Question Block Bump Recovery
+            for (let qb of questionBlocks) {
+                if (qb.bumpOffset < 0) {
+                    qb.bumpOffset += 1.5;
+                    if (qb.bumpOffset > 0) qb.bumpOffset = 0;
+                }
+            }
+
+            // Update Enemies ('Bug')
+            for (let en of enemies) {
+                if (!en.alive) continue;
+                en.x += en.vx;
+                if (en.x <= en.minX) {
+                    en.x = en.minX;
+                    en.vx = Math.abs(en.vx);
+                } else if (en.x + en.w >= en.maxX) {
+                    en.x = en.maxX - en.w;
+                    en.vx = -Math.abs(en.vx);
+                }
+
+                // Player vs Bug Collision
+                const playerBox = { x: player.x, y: player.y, w: player.width, h: player.height };
+                if (boxIntersect(playerBox, en)) {
+                    // Check if player stomps from top
+                    const playerBottom = player.y + player.height;
+                    if (player.vy > 0 && playerBottom - player.vy <= en.y + 14) {
+                        en.alive = false;
+                        player.vy = -10.5; // Bounce up
+                        score += 50;
+                        sfx.stompEnemy();
+                        updateHUD();
+                        spawnParticles(en.x + en.w / 2, en.y + en.h / 2, '#a855f7', 12);
+                    } else {
+                        damagePlayer();
+                    }
+                }
+            }
+
+            // Update Coins ('</>')
+            const pBox = { x: player.x, y: player.y, w: player.width, h: player.height };
+            for (let c of coins) {
+                if (c.collected) continue;
+                const cBox = { x: c.x - c.r, y: c.y - c.r, w: c.r * 2, h: c.r * 2 };
+                if (boxIntersect(pBox, cBox)) {
+                    c.collected = true;
+                    score += 15;
+                    sfx.coin();
+                    updateHUD();
+                    spawnParticles(c.x, c.y, '#fde047', 6);
+                }
+            }
+
+            // Update Particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const pt = particles[i];
+                pt.x += pt.vx;
+                pt.y += pt.vy;
+                pt.vy += 0.25;
+                pt.life--;
+                if (pt.life <= 0) particles.splice(i, 1);
+            }
+        }
+
+        function drawScene() {
+            const lvl = LEVELS_DATA[currentLevelIdx];
+
+            // 1. Sky Gradient
+            const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            grad.addColorStop(0, lvl.skyTop);
+            grad.addColorStop(1, lvl.skyBottom);
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 2. Parallax Hills
+            ctx.fillStyle = lvl.hillColor;
+            for (let i = 0; i < 14; i++) {
+                const hx = i * 360 - (cameraX * 0.25);
+                const hRadius = 110 + (i % 3) * 35;
+                ctx.beginPath();
+                ctx.arc(hx, groundY + 15, hRadius, Math.PI, 0);
+                ctx.fill();
+            }
+
+            // 3. Moving Clouds
+            ctx.fillStyle = "rgba(255, 255, 255, 0.82)";
+            for (let cl of clouds) {
+                cl.x += cl.speed;
+                if (cl.x > lvl.worldWidth + 200) cl.x = -150;
+                const cx = cl.x - cameraX * 0.45;
+                if (cx > -150 && cx < canvas.width + 150) {
+                    const r = 24 * cl.scale;
+                    ctx.beginPath();
+                    ctx.arc(cx, cl.y, r, 0, Math.PI * 2);
+                    ctx.arc(cx + r * 0.9, cl.y - r * 0.35, r * 1.2, 0, Math.PI * 2);
+                    ctx.arc(cx + r * 1.9, cl.y, r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            // 4. Platforms (Ground & Bricks)
+            for (let p of platforms) {
+                const px = Math.round(p.x - cameraX);
+                if (px + p.w < -20 || px > canvas.width + 20) continue;
+
+                if (p.type === 'ground') {
+                    // Dirt Base
+                    ctx.fillStyle = lvl.groundBody;
+                    ctx.fillRect(px, p.y + 14, p.w, p.h);
+                    // Grass Top
+                    ctx.fillStyle = lvl.groundTop;
+                    ctx.fillRect(px, p.y, p.w, 16);
+                    // Pixel Grass Edge
+                    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+                    ctx.fillRect(px, p.y + 14, p.w, 4);
+                } else {
+                    // Brick Block
+                    ctx.fillStyle = '#c2410c';
+                    ctx.fillRect(px, p.y, p.w, p.h);
+                    ctx.strokeStyle = '#7c2d12';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(px, p.y, p.w, p.h);
+                    // Brick Mortar lines
+                    ctx.beginPath();
+                    ctx.moveTo(px, p.y + p.h / 2);
+                    ctx.lineTo(px + p.w, p.y + p.h / 2);
+                    ctx.stroke();
+                }
+            }
+
+            // 5. Moving Platforms
+            for (let mp of movingPlatforms) {
+                const mpx = Math.round(mp.x - cameraX);
+                if (mpx + mp.w < -20 || mpx > canvas.width + 20) continue;
+                ctx.fillStyle = '#f59e0b';
+                ctx.fillRect(mpx, mp.y, mp.w, mp.h);
+                ctx.strokeStyle = '#78350f';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(mpx, mp.y, mp.w, mp.h);
+                // Rivets
+                ctx.fillStyle = '#fef08a';
+                ctx.fillRect(mpx + 6, mp.y + 6, 4, 4);
+                ctx.fillRect(mpx + mp.w - 10, mp.y + 6, 4, 4);
+            }
+
+            // 6. Mario Green Pipes
+            for (let pipe of pipes) {
+                const rx = Math.round(pipe.x - cameraX);
+                if (rx + pipe.w < -20 || rx > canvas.width + 20) continue;
+
+                // Pipe Body
+                ctx.fillStyle = '#16a34a';
+                ctx.fillRect(rx + 4, pipe.y + 22, pipe.w - 8, pipe.h - 22);
+                ctx.fillStyle = '#4ade80';
+                ctx.fillRect(rx + 10, pipe.y + 22, 8, pipe.h - 22);
+                ctx.strokeStyle = '#052e16';
+                ctx.lineWidth = 2.5;
+                ctx.strokeRect(rx + 4, pipe.y + 22, pipe.w - 8, pipe.h - 22);
+
+                // Pipe Rim
+                ctx.fillStyle = '#22c55e';
+                ctx.fillRect(rx, pipe.y, pipe.w, 22);
+                ctx.fillStyle = '#86efac';
+                ctx.fillRect(rx + 6, pipe.y + 3, 10, 16);
+                ctx.strokeRect(rx, pipe.y, pipe.w, 22);
+            }
+
+            // 7. Mystery Question Blocks ('?')
+            for (let qb of questionBlocks) {
+                const qx = Math.round(qb.x - cameraX);
+                const qy = Math.round(qb.y + qb.bumpOffset);
+                if (qx + qb.w < -20 || qx > canvas.width + 20) continue;
+
+                ctx.fillStyle = qb.solved ? '#475569' : '#f59e0b';
+                ctx.fillRect(qx, qy, qb.w, qb.h);
+
+                // Inner highlight
+                if (!qb.solved) {
+                    ctx.fillStyle = '#fbbf24';
+                    ctx.fillRect(qx + 3, qy + 3, qb.w - 6, qb.h - 6);
+                }
+
+                ctx.strokeStyle = qb.solved ? '#1e293b' : '#78350f';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(qx, qy, qb.w, qb.h);
+
+                ctx.fillStyle = qb.solved ? '#34d399' : '#ffffff';
+                ctx.font = 'bold 16px "Press Start 2P", monospace';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(qb.solved ? '✓' : '?', qx + qb.w / 2, qy + qb.h / 2 + 1);
+            }
+
+            // 8. Code Coins ('</>')
+            for (let c of coins) {
+                if (c.collected) continue;
+                const cx = Math.round(c.x - cameraX);
+                if (cx < -30 || cx > canvas.width + 30) continue;
+                const bob = Math.sin(globalTick * 0.1 + c.x * 0.05) * 3;
+
+                ctx.fillStyle = '#facc15';
+                ctx.beginPath();
+                ctx.arc(cx, c.y + bob, c.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#a16207';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.fillStyle = '#713f12';
+                ctx.font = 'bold 9px monospace';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('</>', cx, c.y + bob + 0.5);
+            }
+
+            // 9. Enemies ('Bug' Goomba-style)
+            for (let en of enemies) {
+                if (!en.alive) continue;
+                const ex = Math.round(en.x - cameraX);
+                if (ex + en.w < -30 || ex > canvas.width + 30) continue;
+
+                // Bug Dome Body
+                ctx.fillStyle = '#7e22ce';
+                ctx.beginPath();
+                ctx.arc(ex + en.w / 2, en.y + 16, 16, Math.PI, 0);
+                ctx.fill();
+                ctx.fillRect(ex + 2, en.y + 14, en.w - 4, 10);
+
+                // Bug Eyes
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(ex + 8, en.y + 10, 6, 6);
+                ctx.fillRect(ex + 20, en.y + 10, 6, 6);
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(ex + 10, en.y + 12, 3, 3);
+                ctx.fillRect(ex + 22, en.y + 12, 3, 3);
+
+                // Antennae
+                ctx.strokeStyle = '#facc15';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(ex + 11, en.y + 3);
+                ctx.lineTo(ex + 7, en.y - 3);
+                ctx.moveTo(ex + 23, en.y + 3);
+                ctx.lineTo(ex + 27, en.y - 3);
+                ctx.stroke();
+
+                // Walking Feet
+                const footShift = Math.floor(globalTick / 8) % 2 === 0 ? 2 : -2;
+                ctx.fillStyle = '#1e1b4b';
+                ctx.fillRect(ex + 4 + footShift, en.y + 24, 10, 8);
+                ctx.fillRect(ex + 20 - footShift, en.y + 24, 10, 8);
+            }
+
+            // 10. Finish Flagpole
+            if (flagGoal) {
+                const fx = Math.round(flagGoal.x - cameraX);
+                const fy = flagGoal.y;
+                const allSolved = questionBlocks.every(b => b.solved);
+
+                // Base Pedestal
+                ctx.fillStyle = '#334155';
+                ctx.fillRect(fx + 6, fy + flagGoal.h - 14, 32, 14);
+
+                // Pole
+                ctx.fillStyle = '#f8fafc';
+                ctx.fillRect(fx + 19, fy, 6, flagGoal.h - 14);
+
+                // Top Finial Ball
+                ctx.fillStyle = allSolved ? '#22c55e' : '#facc15';
+                ctx.beginPath();
+                ctx.arc(fx + 22, fy - 6, 10, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Flag Banner
+                ctx.fillStyle = allSolved ? '#10b981' : '#ef4444';
+                ctx.beginPath();
+                ctx.moveTo(fx + 25, fy + 8);
+                ctx.lineTo(fx + 88, fy + 28);
+                ctx.lineTo(fx + 25, fy + 48);
+                ctx.closePath();
+                ctx.fill();
+
+                // Flag Label
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 10px monospace';
+                ctx.textAlign = 'left';
+                ctx.fillText(allSolved ? 'FINISH' : 'LOCKED', fx + 29, fy + 31);
+            }
+
+            // 11. Particles
+            for (let pt of particles) {
+                ctx.fillStyle = pt.color;
+                ctx.fillRect(pt.x - cameraX, pt.y, pt.size, pt.size);
+            }
+
+            // 12. Player
+            player.draw(ctx, cameraX);
+        }
+
+        function gameLoop() {
+            if (isGameRunning) {
+                player.update();
+                updateWorldEntities();
+                checkGoalFlag();
+
+                // Smooth Camera Follow
+                const maxCam = Math.max(0, LEVELS_DATA[currentLevelIdx].worldWidth - canvas.width);
+                const targetCam = Math.min(maxCam, Math.max(0, player.x - canvas.width * 0.34));
+                cameraX += (targetCam - cameraX) * 0.14;
+
+                drawScene();
+            }
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.onload = function () {
+            resizeCanvas();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
